@@ -1,0 +1,21 @@
+name: Beta
+
+on:
+  push:
+    tags:
+      - '^[0-9]+.[0-9]+.[0-9]+-beta'
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      project_id: integration-server-326115
+      push: true
+      deploy: false
+      beta: true
+      bucket_name: app-releases-beta
+    secrets:
+      credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+      ssh_private_key: ${{ secrets.PIECES_BITBUCKET_SSH }}
+      vsce_pat: ${{ secrets.VSCE_PAT }}
+      ovsx_pat: ${{ secrets.OVSX_PAT }}

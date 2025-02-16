@@ -1,0 +1,154 @@
+version: 2.1
+
+orbs:
+  gcp-cli: circleci/gcp-cli@2.4.0
+  node: circleci/node@5.0.2
+  sonarcloud: sonarsource/sonarcloud@1.0.1
+
+workflows:
+  version: 2.1
+  build:
+    jobs:
+      - build-vscode-ext:
+          filters:
+            branches:
+              only:
+                - main
+            tags:
+              only: /^\d+\.\d+\.\d+$/
+      - push-build:
+          filters:
+            branches:
+              only:
+                - main
+            tags:
+              only: /^\d+\.\d+\.\d+$/
+          context:
+            - gcp
+          requires:
+            - build-vscode-ext
+      - publish:
+          filters:
+            branches:
+              ignore: /.*/
+            tags:
+              only: /^\d+\.\d+\.\d+$/
+          context:
+            - vscode-ext
+          requires:
+            - push-build
+
+jobs:
+  build-vscode-ext:
+    machine:
+      image: ubuntu-2004:202107-01
+    steps:
+      - run:
+          name: Install Machine Deps
+          command: |
+            sudo apt-get update
+            sudo apt-get install moreutils
+      - checkout
+      - add_ssh_keys:
+          fingerprints:
+            - '89:70:56:12:dd:8d:a3:a6:43:07:b1:f5:a5:7e:a4:d2'
+      - run:
+          name: Add SSH keys to known hosts
+          command: |
+            ssh-keyscan github.com >> ~/.ssh/known_hosts
+      - node/install:
+          node-version: '16.14.2'
+      - run:
+          name: Setup Peers Repos
+          working_directory: ..
+          command: git clone git@github.com:open-runtime/generated_runtime.git
+      - run:
+          name: Install VSCE
+          command: npm install -g vsce
+      - run:
+          name: Install Project Deps
+          command: npm ci
+      - run:
+          name: Set Version Number
+          command: |
+            if [ -n "$CIRCLE_TAG" ]; then
+              jq  '."version" = "'"$CIRCLE_TAG"'"' package.json | sponge package.json
+            fi
+      - run:
+          name: Compile VSIX
+          command: |
+            yes | vsce package || true
+            mkdir artifacts
+            cp *.vsix artifacts/out-vscode.vsix
+      - store_artifacts:
+          path: artifacts
+      - persist_to_workspace:
+          root: .
+          paths:
+            - artifacts
+
+  push-build:
+    docker:
+      - image: google/cloud-sdk
+    steps:
+      - attach_workspace:
+          at: .
+      - gcp-cli/initialize
+      - run:
+          name: Install Dependencies
+          command: |
+            apt-get install jq -y
+      - run:
+          name: Upload Artifacts
+          command: |
+            if [ -z "$CIRCLE_TAG" ] && [[ "$CIRCLE_BRANCH" == 'staging-release' || "$CIRCLE_BRANCH" == 'main' ]]; then
+                echo "Staigng Versioning"
+                export CHANNEL=staging
+                export VERSION=$CIRCLE_BRANCH
+                export BUCKET=$STAGING_GCLOUD_BUCKET
+                export staging_json="$(curl https://storage.googleapis.com/app-releases-staging/plugin_vscode/staging/latest.json -H "Accept: application/json")"
+                export reversed_staging_json=$(echo $staging_json | jq 'reverse')
+                export updated_staging_json=$(echo $reversed_staging_json | jq --arg number "$CIRCLE_BUILD_NUM" --arg channel "$CHANNEL" --arg branch "$CIRCLE_BRANCH" --arg tag "$VERSION" --arg sha1 "$CIRCLE_SHA1" '.[length] |= . + {channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}')
+                echo $updated_staging_json | jq 'reverse' > latest.json
+                jq -n --arg number "$CIRCLE_BUILD_NUM" --arg channel "$CHANNEL" --arg branch "$CIRCLE_BRANCH" --arg tag "$VERSION" --arg sha1 "$CIRCLE_SHA1" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest-single.json
+            elif [ -n "$CIRCLE_TAG" ]; then
+                echo "Git Tag Versioning"
+                export CHANNEL=production
+                export VERSION=$CIRCLE_TAG
+                export BUCKET=$PRODUCTION_GCLOUD_BUCKET
+                export production_json="$(curl https://storage.googleapis.com/app-releases-production/plugin_vscode/production/latest.json -H "Accept: application/json")"
+                export reversed_production_json=$(echo $production_json | jq 'reverse')
+                export updated_production_json=$(echo $reversed_production_json | jq --arg number "$CIRCLE_BUILD_NUM" --arg channel "$CHANNEL" --arg branch "$CIRCLE_BRANCH" --arg tag "$VERSION" --arg sha1 "$CIRCLE_SHA1" '.[length] |= . + {channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}')
+                echo $updated_production_json | jq 'reverse' > latest.json
+                jq -n --arg number "$CIRCLE_BUILD_NUM" --arg channel "$CHANNEL" --arg branch "$CIRCLE_BRANCH" --arg tag "$VERSION" --arg sha1 "$CIRCLE_SHA1" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest-single.json
+            else
+                echo "No Versioning"
+                export CHANNEL=beta
+                export VERSION=""
+                export BUCKET=$GCLOUD_BUCKET
+                jq -n --arg number "$CIRCLE_BUILD_NUM" --arg channel "$CHANNEL" --arg branch "$CIRCLE_BRANCH" --arg tag "$VERSION" --arg sha1 "$CIRCLE_SHA1" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest.json
+            fi
+            gsutil -h "Cache-Control: max-age=0" cp artifacts/out-vscode.vsix gs://$BUCKET/$CIRCLE_PROJECT_REPONAME/$CIRCLE_BUILD_NUM/out-vscode.vsix
+            gsutil -h "Cache-Control: max-age=0" cp latest-single.json gs://$BUCKET/$CIRCLE_PROJECT_REPONAME/$CHANNEL/latest-single.json
+            gsutil -h "Cache-Control: max-age=0" cp latest.json gs://$BUCKET/$CIRCLE_PROJECT_REPONAME/$CHANNEL/latest.json
+
+  publish:
+    machine:
+      image: ubuntu-2004:202107-01
+    steps:
+      - attach_workspace:
+          at: .
+      - run:
+          name: Install Machine Deps
+          command: |
+            sudo apt-get update
+      - node/install:
+          node-version: '16.14.2'
+      - run:
+          name: Install VSCE
+          command: npm install -g vsce
+      - run:
+          name: 'Publish to the VS Code Marketplace'
+          command: |
+            vsce publish --packagePath artifacts/out-vscode.vsix -p $VSCE_PAT
+            echo "Success!"

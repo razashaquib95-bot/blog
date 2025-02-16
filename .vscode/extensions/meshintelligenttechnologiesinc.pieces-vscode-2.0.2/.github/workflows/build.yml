@@ -1,0 +1,319 @@
+name: Build and Push
+
+on:
+  workflow_call:
+    inputs:
+      project_id:
+        type: string
+        required: true
+      push:
+        type: boolean
+        required: true
+        default: false
+      deploy:
+        type: boolean
+        required: true
+        default: false
+      bucket_name:
+        type: string
+        required: true
+      beta:
+        type: boolean
+        required: true
+    secrets:
+      credentials_json:
+        required: true
+      ssh_private_key:
+        required: true
+      vsce_pat:
+        required: false
+      ovsx_pat:
+        required: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      ### Special software to install on Linux
+      - name: Install Machine Deps Ubuntu
+        run: |
+          sudo apt-get update
+          sudo apt-get install moreutils jq -y
+
+      ### Pulling down our repo code
+      - uses: actions/checkout@v3
+
+      ### Installing SSH keys to pull our dependencies down from GitHub
+      - name: Install SSH key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: '${{ secrets.ssh_private_key }}'
+          name: id_rsa
+          known_hosts: 'git@bitbucket.org'
+          if_key_exists: fail
+
+      ### Good 'ol node
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 20.11.1
+
+      ### Cloning generated runtime as it is referenced relative
+      - name: Setup Peer Repos
+        working-directory: ..
+        run: git clone git@github.com:open-runtime/generated_runtime.git
+
+      ### Setup shared copilot
+      - name: Clone shared copilot
+        working-directory: ..
+        run: |
+          git clone git@github.com:pieces-app/copilot-ts.git
+          cd copilot-ts
+          npm install 
+          npm run build
+
+      ### Installing VSCode's plugin tool used to build the extension
+      - name: Install VSCE
+        run: npm install -g vsce
+
+      ### Getting our npm dependencies
+      - name: Install Project Deps
+        run: npm ci
+
+      ### Getting the version from the git tag or the branch name if there is none
+      - name: Get the version
+        shell: bash
+        id: get_version
+        run: echo "VERSION=$(echo $GITHUB_REF | cut -d / -f 3)" >> $GITHUB_OUTPUT
+
+      ### Setting Beta Properties for Beta Releases
+      - name: Set Beta Release Properties
+        if: ${{ inputs.beta }}
+        run: |-
+          if [[ ${{ steps.get_version.outputs.VERSION }} =~ [0-9]+.[0-9]+.[0-9]+-beta ]]
+          then
+                echo "This is a beta build"
+                node scripts/beta-release.js
+          else
+                echo "This is not a beta build"
+          fi
+        shell: bash
+
+      ### Generating our staging version number if we are not production
+      - name: Get staging version
+        shell: bash
+        id: staging_version
+        run: echo "STAGING_VERSION=$(/bin/bash staging_versioning.sh)" >> $GITHUB_OUTPUT
+        if: ${{ inputs.deploy == false && inputs.beta == false }}
+
+      ### Setting the version in the package.json for unix builds
+      - name: Set Version Shell Script
+        run: |
+          if [[ ${{ steps.get_version.outputs.VERSION }} =~ [0-9]+.[0-9]+.[0-9]+$ ]]
+          then
+                echo "This is a tagged build"
+                export RELEASE_VERSION='${{ steps.get_version.outputs.VERSION }}'
+                jq  '."version" = "'"$RELEASE_VERSION"'"' package.json | sponge package.json
+          elif [[ ${{ steps.get_version.outputs.VERSION }} =~ [0-9]+.[0-9]+.[0-9]+-beta ]]
+          then
+                echo "This is a beta build"
+                export BETA_VERSION='${{ steps.get_version.outputs.VERSION }}'
+                BETA_VERSION=${BETA_VERSION%"-beta"}
+                jq  '."version" = "'"$BETA_VERSION"'"' package.json | sponge package.json
+          else
+                echo "This is not a tagged build"
+                export STAGING_VERSION='${{ steps.staging_version.outputs.STAGING_VERSION }}'
+                STAGING_VERSION=${STAGING_VERSION%"-staging"}
+                jq  '."version" = "'"$STAGING_VERSION"'"' package.json | sponge package.json
+          fi
+
+      ### Packaging the extension
+      - name: Compile VSIX
+        run: |
+          mkdir artifacts
+          vsce package --no-dependencies -o artifacts/out-vscode.vsix
+
+      ### Setting ADS Properties for ADS Releases
+      - name: Set ADS Release Properties
+        run: node scripts/ads-release.js
+        shell: bash
+
+      - name: Compile VSIX for ADS
+        run: |
+          mkdir ads
+          vsce package --no-dependencies -o ads/out-ads.vsix
+
+      ### Writing our staging version to a file to be pulled in the last step to update our json in the cloud
+      - name: Write staging version to file
+        shell: bash
+        run: echo "${{ steps.staging_version.outputs.STAGING_VERSION }}" > staging_version$GITHUB_RUN_NUMBER.txt
+        if: ${{ inputs.deploy == false && inputs.beta == false }}
+
+      ### Uploading our builds and version text files to be pulled down in the next job
+      - uses: actions/upload-artifact@v3
+        with:
+          path: 'artifacts/out-vscode.vsix'
+
+      ### Uploading our builds and version text files to be pulled down in the next job
+      - uses: actions/upload-artifact@v3
+        with:
+          name: ads
+          path: 'ads/out-ads.vsix'
+
+      ### Uploading our staging version text file to be pulled down later
+      - uses: actions/upload-artifact@v3
+        with:
+          path: '*.txt'
+        if: ${{ inputs.deploy == false && inputs.beta == false }}
+
+  push-build:
+    runs-on: ubuntu-latest
+    needs:
+      - build
+    steps:
+      ### Downloading all our builds
+      - uses: actions/download-artifact@v3
+
+      ### Debug purposes
+      - name: List
+        run: ls -la
+
+      ### Ayy it's our buddy node
+      - uses: actions/setup-node@v3
+        if: ${{ inputs.deploy || inputs.beta }}
+        with:
+          node-version: 20.11.1
+
+      ### Installing VSCE to publish the built packages
+      - name: Install VSCE
+        if: ${{ inputs.deploy || inputs.beta }}
+        run: npm install -g vsce
+
+      ### Authing with google to push the builds to the cloud
+      - name: Authenticate with Google cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.credentials_json }}
+          project_id: ${{ inputs.project_id }}
+          create_credentials_file: true
+
+      ### Setting up the gcloud cli
+      - name: 'Set up Cloud SDK'
+        uses: 'google-github-actions/setup-gcloud@v2'
+
+      ### Confirming that we are able to connect to GCP
+      - name: 'Use gcloud CLI'
+        run: 'gcloud info'
+
+      ### Getting either the git tag or branch name to be set in the json
+      - name: Get the version
+        id: get_version
+        run: echo "VERSION=$(echo $GITHUB_REF | cut -d / -f 3)" >> $GITHUB_OUTPUT
+
+      ### Installing some machine deps
+      - name: Install Dependencies
+        run: sudo apt-get install jq -y
+
+      ### Listing out all the found packages (debug purposes)
+      - name: Find and list all the packages
+        run: find . -iname *.vsix
+
+      ### This big, long if statement handles pushing the builds to the correct location, as well as setting the proper
+      ### build info for the json files read by the server
+      - name: Push to GCloud Bucket
+        run: |
+          GITHUB_RUN_NUMBER+="gha"
+          # This big if-statment will hande creating our JSON files that will be read from the server to distribute builds based off of whether or not the build is tagged or not
+          if [[ ${{ steps.get_version.outputs.VERSION }} == 'back_to_universal' || ${{ steps.get_version.outputs.VERSION }} == 'main' ]]; then
+              echo "Staigng Versioning"
+              export CHANNEL=staging
+              export BUCKET=app-releases-staging
+              export VERSION=$(echo "$(set -- ./artifact/*.txt; echo "$1")" | xargs head -n 1)
+              echo "Next up, the version"
+              echo "$VERSION"
+              export staging_json="$(curl https://storage.googleapis.com/app-releases-staging/plugin_vscode/staging/latest.json -H "Accept: application/json")"
+              export reversed_staging_json=$(echo $staging_json | jq 'reverse')
+              export updated_staging_json=$(echo $reversed_staging_json | jq --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "$VERSION" --arg sha1 "${GITHUB_SHA::8}" '.[length] |= . + {channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}')
+              echo $updated_staging_json | jq 'reverse' > latest.json
+              jq -n --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "$VERSION" --arg sha1 "${GITHUB_SHA::8}" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest-single.json
+          elif [[ ${{ steps.get_version.outputs.VERSION }} =~ [0-9]+.[0-9]+.[0-9]+$ ]]; then
+              echo "Git Tag Versioning"
+              export CHANNEL=production
+              export BUCKET=app-releases-production
+              export VERSION=${{ steps.get_version.outputs.VERSION }}
+              export production_json="$(curl https://storage.googleapis.com/app-releases-production/plugin_vscode/production/latest.json -H "Accept: application/json")"
+              export reversed_production_json=$(echo $production_json | jq 'reverse')
+              export updated_production_json=$(echo $reversed_production_json | jq --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "${{ steps.get_version.outputs.VERSION }}" --arg sha1 "${GITHUB_SHA::8}" '.[length] |= . + {channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}')
+              echo $updated_production_json | jq 'reverse' > latest.json
+              jq -n --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "${{ steps.get_version.outputs.VERSION }}" --arg sha1 "${GITHUB_SHA::8}" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest-single.json
+          elif [[ ${{ steps.get_version.outputs.VERSION }} =~ [0-9]+.[0-9]+.[0-9]+-beta ]]; then
+              echo "Beta Versioning"
+              export CHANNEL=beta
+              export BUCKET=app-releases-beta
+              export BETA_VERSION=${{ steps.get_version.outputs.VERSION }}
+              export beta_json="$(curl https://storage.googleapis.com/app-releases-beta/plugin_vscode/beta/latest.json -H "Accept: application/json")"
+              export reversed_beta_json=$(echo $beta_json | jq 'reverse')
+              export updated_beta_json=$(echo $reversed_beta_json | jq --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "${{ steps.get_version.outputs.VERSION }}" --arg sha1 "${GITHUB_SHA::8}" '.[length] |= . + {channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}')
+              echo $updated_beta_json | jq 'reverse' > latest.json
+              jq -n --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "${{ steps.get_version.outputs.VERSION }}" --arg sha1 "${GITHUB_SHA::8}" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest-single.json
+          else
+              echo "No Versioning"
+              export CHANNEL=beta
+              export VERSION=""
+              export BUCKET=$GCLOUD_BUCKET
+              jq -n --arg number "$GITHUB_RUN_NUMBER" --arg channel "$CHANNEL" --arg branch "${{ steps.get_version.outputs.VERSION }}" --arg tag "${{ steps.get_version.outputs.VERSION }}" --arg sha1 "${GITHUB_SHA::8}" '{channel: $channel, number: $number, branch: $branch, tag: $tag, sha1: $sha1}' > latest-single.json
+          fi
+          gsutil -h "Cache-Control: max-age=0" cp artifact/out-vscode.vsix gs://$BUCKET/plugin_vscode/$GITHUB_RUN_NUMBER/out-vscode.vsix
+          gsutil -h "Cache-Control: max-age=0" cp ads/out-ads.vsix gs://$BUCKET/plugin_vscode/$GITHUB_RUN_NUMBER/out-ads.vsix
+          gsutil -h "Cache-Control: max-age=0" cp latest.json gs://$BUCKET/plugin_vscode/$CHANNEL/latest.json
+          gsutil -h "Cache-Control: max-age=0" cp latest-single.json gs://$BUCKET/plugin_vscode/$CHANNEL/latest-single.json
+          echo "releasetag=$VERSION" >> $GITHUB_ENV
+
+      ### Upload to GitHub releases pre-release
+      - name: Release to GitHub Releases
+        uses: softprops/action-gh-release@v1
+        if: inputs.deploy == false
+        with:
+          files: |
+            artifact/out-vscode.vsix
+            ads/out-ads.vsix
+          fail_on_unmatched_files: true
+          name: ${{ env.releasetag }}
+          tag_name: ${{ env.releasetag }}
+          generate_release_notes: true
+          prerelease: true
+
+      ### Upload to GitHub releases
+      - name: Release to GitHub Releases
+        uses: softprops/action-gh-release@v1
+        if: inputs.deploy == true
+        with:
+          files: |
+            artifact/out-vscode.vsix
+            ads/out-ads.vsix
+          fail_on_unmatched_files: true
+          name: ${{ env.releasetag }}
+          tag_name: ${{ env.releasetag }}
+          generate_release_notes: true
+          prerelease: false
+
+      - name: Remove ADS before VSCode Publish
+        run: rm -rf ads && ls -la
+
+      ### If this is a tagged build, we will publish it to the VSCode marketplace
+      ### TODO ~ ADD A CASE FOR BETA BUILDS WHEN READY
+      - name: Publish to the VS Code Marketplace
+        if: ${{ inputs.deploy }}
+        run: vsce publish --packagePath artifact/out-vscode.vsix
+        env:
+          VSCE_PAT: ${{ secrets.vsce_pat }}
+
+      ### Installing OVSX to publish to open-vsx marketplace
+      - name: Install OVSX
+        if: ${{ inputs.deploy }}
+        run: npm install -g ovsx
+
+      - name: Publish to the Open VSX Marketplace
+        if: ${{ inputs.deploy }}
+        run: ovsx publish --packagePath artifact/out-vscode.vsix
+        env:
+          OVSX_PAT: ${{ secrets.ovsx_pat }}

@@ -1,0 +1,1431 @@
+{
+	"name": "pieces-vscode",
+	"displayName": "Pieces for VS Code",
+	"description": "An on-device storage agent and AI coding assistant integrated throughout your entire toolchain that helps developers capture, enrich, and reuse useful code, as well as debug, add comments, and solve complex problems through a contextual understanding of your unique workflow.",
+	"version": "2.0.2",
+	"publisher": "MeshIntelligentTechnologiesInc",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/pieces-app/documentation"
+	},
+	"bugs": {
+		"email": "support@pieces.app"
+	},
+	"icon": "icon/pieces_logo_black_256.png",
+	"engines": {
+		"vscode": "^1.61.1"
+	},
+	"homepage": "https://pieces.app",
+	"categories": [
+		"Snippets",
+		"Programming Languages",
+		"Machine Learning",
+		"Other"
+	],
+	"keywords": [
+		"api",
+		"function",
+		"html",
+		"javascript",
+		"reactivity",
+		"snippet",
+		"syntax",
+		"vscode",
+		"pieces",
+		"nodejs",
+		"react",
+		".NET",
+		"CSharp",
+		"C#",
+		"C++",
+		"Python",
+		"PHP",
+		"Ruby",
+		"Rust",
+		"create snippet",
+		"edit snippet",
+		"snippet editor",
+		"snippet manager",
+		"code snippets",
+		"ai",
+		"ml",
+		"gpt",
+		"autocomplete",
+		"workflow"
+	],
+	"activationEvents": [
+		"onCommand:changePort",
+		"*"
+	],
+	"main": "./dist/extension.js",
+	"contributes": {
+		"walkthroughs": [
+			{
+				"id": "pieces-onboarding",
+				"title": "Welcome to the Pieces for Developers VS Code Extension",
+				"description": "Let’s get you going with the Pieces VS Code Extension so you can supercharge your workflow!",
+				"icon": "icon/pieces_logo_black_256.png",
+				"steps": [
+					{
+						"id": "launch-pieces-linux",
+						"title": "Install Pieces OS",
+						"description": "In order to use this extension, you must have Pieces OS installed and running. To install, run in a terminal: ``sudo snap install pieces-os && sudo snap connect pieces-os:process-control :process-control && sudo snap install pieces-for-developers && pieces-os`` \n\n[Install](command:pieces-vscode.installSuite \"Install Pieces Suite\")\n",
+						"media": {
+							"markdown": "icon/onboarding/install_os.md"
+						},
+						"when": "!piecesOSHasRan && isLinux && !piecesIsInstalling"
+					},
+					{
+						"id": "launch-pieces",
+						"title": "Install Pieces OS",
+						"description": "In order to use this extension, you must have Pieces OS installed and running. \n\n[Install](command:pieces-vscode.installSuite \"Install Pieces Suite\")\n",
+						"completionEvents": [
+							"onCommand:pieces-vscode.installSuite",
+							"onCommand:pieces-vscode.launchPiecesOSOnboarding",
+							"onContext:piecesOSHasRan"
+						],
+						"media": {
+							"markdown": "icon/onboarding/install_os.md"
+						},
+						"when": "!piecesOSHasRan && !isLinux && !piecesIsInstalling"
+					},
+					{
+						"id": "pieces-is-installing",
+						"title": "Congrats! Your installation process has begun",
+						"description": "We are downloading and installing the Pieces Suite. Please follow any dialogs that may come up and do not cancel the download!",
+						"media": {
+							"markdown": "icon/onboarding/install_os.md"
+						},
+						"when": "piecesIsInstalling"
+					},
+					{
+						"id": "save-a-piece",
+						"title": "Save your first snippet",
+						"description": "Save your first snippet to your library along with helpful metadata to reuse it later. \n\n[Save your first snippet!](command:pieces-vscode.saveToPiecesOnboarding \"Save a new snippet\")\n",
+						"completionEvents": [
+							"onCommand:pieces-vscode.saveToPiecesOnboarding"
+						],
+						"media": {
+							"markdown": "icon/onboarding/save.md"
+						},
+						"when": "!firstPieceSaved"
+					},
+					{
+						"id": "view-snippets",
+						"title": "View your saved snippets",
+						"description": "Snippets are available in VS Code, making it simple to search, add them as Copilot context, and reuse them. \n\n[View Snippets](command:pieces-vscode.viewSnippetsOnboarding)\n",
+						"completionEvents": [
+							"onView:piecesSavedMaterials"
+						],
+						"media": {
+							"markdown": "icon/onboarding/view_snippets.md"
+						},
+						"when": "!snippetsViewed"
+					},
+					{
+						"id": "open-copilot",
+						"title": "Check out the Pieces Copilot",
+						"description": "Generate, iterate, and curate code with our integrated and contextual copilot. \n\n[Open Your Copilot](command:pieces-vscode.openCopilotOnboarding \"Open the Copilot Window\")\n",
+						"completionEvents": [
+							"onView:piecesCopilot"
+						],
+						"media": {
+							"markdown": "icon/onboarding/copilot.md"
+						},
+						"when": "!copilotViewed"
+					},
+					{
+						"id": "ask-pieces",
+						"title": "Ask Copilot about your new snippet",
+						"description": "Copilot can help you better use and understand all of your materials: snippets, files or folders. \n\n[Ask Copilot about Your Snippet](command:pieces-vscode.askCopilotOnboarding \"Open up the Copilot\")\n",
+						"completionEvents": [
+							"onCommand:pieces-vscode.addSnippetToContext"
+						],
+						"media": {
+							"markdown": "icon/onboarding/context.md"
+						},
+						"when": "!userAskedCopilot"
+					},
+					{
+						"id": "read-more-about-pieces",
+						"title": "Supercharge your workflow",
+						"description": "🎉 **Experience the magic of Pieces!** 🎉\n   View our documentation to learn more about how to use all of the features available in the Pieces Suite. Check out the desktop application, reach out to support, and join our community! \n\n[Pieces Documentation](command:pieces-vscode.readTheDocsOnboarding \"Open Pieces for Developers documentation\")\n \n\n[View All Steps](command:pieces-vscode.viewAllOnboardingSteps \"View all the onboarding steps again\")",
+						"media": {
+							"markdown": "icon/onboarding/read_more.md"
+						},
+						"completionEvents": [
+							"onLink:https://docs.pieces.app"
+						]
+					}
+				]
+			}
+		],
+		"submenus": [
+			{
+				"id": "pieces.pieces",
+				"label": "Pieces",
+				"icon": "icon/pieces_logo_black_256.png"
+			},
+			{
+				"id": "pieces.explorer",
+				"label": "Pieces",
+				"icon": "icon/pieces_logo_black_256.png"
+			},
+			{
+				"id": "snippetTree.annotations",
+				"label": "Annotations"
+			},
+			{
+				"id": "snippetTree.tags",
+				"label": "Tags"
+			},
+			{
+				"id": "snippetTree.links",
+				"label": "Links"
+			},
+			{
+				"id": "snippetTree.share",
+				"label": "Shareable Links"
+			}
+		],
+		"viewsWelcome": [
+			{
+				"view": "launchNewUi",
+				"contents": "[Launch new UI (Beta)](command:piecesSavedMaterials.focus)"
+			},
+			{
+				"view": "snippetTree",
+				"contents": "No saved materials found. [Learn more here!](command:pieces-vscode.launchOnboarding)\n[Refresh](command:snippetTree.refreshEntry)"
+			},
+			{
+				"view": "suggestedSnippetsTree",
+				"contents": "No suggested materials found. \n[Refresh](command:snippetTree.refreshEntry)"
+			},
+			{
+				"view": "explainedSnippetsTree",
+				"contents": "Looks like you haven't explored any material insights. We think you'll love it, give it a try by selecting a snippet and right clicking on Explore with Pieces Insights. \n[Refresh](command:snippetTree.refreshEntry)"
+			},
+			{
+				"view": "relatedSnippetsTree",
+				"contents": "Whelp! We couldn't find any previously saved snippets that are related to your selection. Save more snippets and materials for better results in the future! \n[Refresh](command:snippetTree.refreshEntry)"
+			}
+		],
+		"menus": {
+			"view/title": [
+				{
+					"command": "snippetTree.clearFilters",
+					"group": "navigation",
+					"when": "view == snippetTree && isFilteringSavedMaterials"
+				},
+				{
+					"command": "snippetTree.filter",
+					"group": "navigation",
+					"when": "view == snippetTree"
+				},
+				{
+					"command": "snippetTree.refreshEntry",
+					"group": "navigation",
+					"when": "view == snippetTree"
+				},
+				{
+					"command": "snippetTree.refreshEntry",
+					"group": "navigation",
+					"when": "view == suggestedSnippetsTree"
+				},
+				{
+					"command": "snippetTree.refreshEntry",
+					"group": "navigation",
+					"when": "view == relatedSnippetsTree"
+				},
+				{
+					"command": "snippetTree.settings",
+					"group": "navigation",
+					"when": "view == snippetTree"
+				},
+				{
+					"command": "snippetTree.settings",
+					"group": "navigation",
+					"when": "view == suggestedSnippetsTree"
+				},
+				{
+					"command": "snippetTree.settings",
+					"group": "navigation",
+					"when": "view == relatedSnippetsTree"
+				},
+				{
+					"command": "snippetTree.settings",
+					"group": "navigation",
+					"when": "view == explainedSnippetsTree"
+				},
+				{
+					"command": "snippetTree.refreshEntry",
+					"group": "navigation",
+					"when": "view == explainedSnippetsTree"
+				}
+			],
+			"view/item/context": [
+				{
+					"command": "snippetTree.askCopilot",
+					"when": "viewItem =~ /snippet/",
+					"group": "1-copilot"
+				},
+				{
+					"command": "snippetTree.insertSnippet",
+					"when": "viewItem =~ /snippet/",
+					"group": "2-reuse"
+				},
+				{
+					"command": "snippetTree.renamePiece",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@6"
+				},
+				{
+					"submenu": "snippetTree.annotations",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@1"
+				},
+				{
+					"command": "snippetTree.deletePiece",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@11"
+				},
+				{
+					"command": "snippetTree.reclassifyPiece",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@4"
+				},
+				{
+					"submenu": "snippetTree.tags",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@3"
+				},
+				{
+					"submenu": "snippetTree.links",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@2"
+				},
+				{
+					"command": "snippetTree.edit",
+					"when": "viewItem =~ /snippet/",
+					"group": "3-metadata@5"
+				},
+				{
+					"submenu": "snippetTree.share",
+					"when": "viewItem =~ /snippet/",
+					"group": "2-reuse"
+				},
+				{
+					"command": "explainedSnippetsTree.delete",
+					"when": "viewItem == explainedSnippetContext"
+				},
+				{
+					"command": "explainedSnippetsTree.saveExplainedSnippet",
+					"when": "viewItem == explainedSnippetContext"
+				},
+				{
+					"command": "pieces-vscode.toClipboard",
+					"when": "viewItem == explainedSnippetContext || viewItem == snippet",
+					"group": "2-reuse"
+				},
+				{
+					"command": "pieces-vscode.addSnippetToContext",
+					"when": "viewItem =~ /snippet/",
+					"group": "1-copilot"
+				}
+			],
+			"snippetTree.share": [
+				{
+					"command": "snippetTree.generateShareableLink",
+					"group": "1@1",
+					"when": "viewItem != 'snippet-hasShare' && viewItem =~ /snippet/"
+				},
+				{
+					"command": "snippetTree.revokeShareableLink",
+					"group": "1@3",
+					"when": "viewItem == 'snippet-hasShare'"
+				},
+				{
+					"command": "snippetTree.regenerateShareableLink",
+					"when": "viewItem == 'snippet-hasShare'",
+					"group": "1@4"
+				},
+				{
+					"command": "snippetTree.copyShareableLink",
+					"when": "viewItem == 'snippet-hasShare'",
+					"group": "1@2"
+				}
+			],
+			"snippetTree.tags": [
+				{
+					"command": "snippetTree.addTags"
+				},
+				{
+					"command": "snippetTree.deleteTags"
+				}
+			],
+			"snippetTree.annotations": [
+				{
+					"command": "snippetTree.addAnnotations"
+				},
+				{
+					"command": "snippetTree.editAnnotations"
+				},
+				{
+					"command": "snippetTree.deleteAnnotations"
+				}
+			],
+			"snippetTree.links": [
+				{
+					"command": "snippetTree.addLinks"
+				},
+				{
+					"command": "snippetTree.deleteLinks"
+				}
+			],
+			"pieces.explorer": [
+				{
+					"command": "pieces-vscode.askAboutFile",
+					"group": "1-pieces"
+				},
+				{
+					"command": "pieces-vscode.addAnchorToContext",
+					"group": "1-pieces"
+				},
+				{
+					"command": "pieces-vscode.saveFileToPieces",
+					"group": "1-pieces",
+					"when": "resourceLangId && !explorerResourceIsFolder"
+				}
+			],
+			"pieces.pieces": [
+				{
+					"command": "pieces-vscode.saveToPieces",
+					"group": "1-save@1",
+					"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+				},
+				{
+					"command": "pieces-vscode.saveActiveFileToPieces",
+					"group": "1-save@2",
+					"when": "resourceLangId"
+				},
+				{
+					"command": "pieces-vscode.askQGPT",
+					"group": "2-copilot@1",
+					"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+				},
+				{
+					"command": "pieces-vscode.askAboutActiveFile",
+					"group": "2-copilot@2"
+				},
+				{
+					"command": "pieces-vscode.addActiveFileToContext",
+					"group": "2-copilot@3"
+				},
+				{
+					"command": "pieces-vscode.modifySelection",
+					"group": "3-pipeline@1",
+					"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+				},
+				{
+					"command": "pieces-vscode.explainSelection",
+					"group": "3-pipeline@2",
+					"title": "Explain Selection"
+				},
+				{
+					"command": "pieces-vscode.commentSelection",
+					"group": "3-pipeline@3"
+				},
+				{
+					"command": "pieces-vscode.generateShareableLink",
+					"group": "4-reuse@1",
+					"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+				},
+				{
+					"command": "pieces-vscode.search",
+					"group": "4-reuse@2"
+				},
+				{
+					"command": "pieces-vscode.relatedSnippets",
+					"group": "4-reuse@3",
+					"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+				},
+				{
+					"command": "pieces-vscode.explainSnippet",
+					"group": "4-reuse@4",
+					"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+				}
+			],
+			"editor/context": [
+				{
+					"submenu": "pieces.pieces",
+					"group": "navigation"
+				}
+			],
+			"explorer/context": [
+				{
+					"submenu": "pieces.explorer",
+					"group": "1-pieces"
+				}
+			],
+			"terminal/context": [
+				{
+					"command": "pieces-vscode.askQGPTTerminal",
+					"group": "navigation"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "pieces-vscode.disconnect",
+					"when": "piecesUserIsCloudConnected"
+				},
+				{
+					"command": "pieces-vscode.connect",
+					"when": "!piecesUserIsCloudConnected"
+				},
+				{
+					"command": "pieces-vscode.logout",
+					"when": "piecesUserIsSignedIn"
+				},
+				{
+					"command": "pieces-vscode.login",
+					"when": "!piecesUserIsSignedIn"
+				},
+				{
+					"command": "pieces-vscode.fixCode",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.addSnippetToContext",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.deleteLinks",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.deleteTags",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.addAnnotations",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.editAnnotations",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.deleteAnnotations",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.saveFileToPieces",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.askQGPTTerminal",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.askAboutFile",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.insertSnippet",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.renamePiece",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.deletePiece",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.reclassifyPiece",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.addTags",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.addLinks",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.edit",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.toClipboard",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.revokeShareableLink",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.generateShareableLink",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.regenerateShareableLink",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.copyShareableLink",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.openWebview",
+					"when": "false"
+				},
+				{
+					"command": "explainedSnippetsTree.delete",
+					"when": "false"
+				},
+				{
+					"command": "explainedSnippetsTree.saveExplainedSnippet",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.copy",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.paste",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.comment",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.explain",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.addAnchorToContext",
+					"when": "false"
+				},
+				{
+					"command": "snippetTree.askCopilot",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.modifySelection",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.askQGPT",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.explainSnippet",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.relatedSnippets",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.search",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.saveActiveFileToPieces",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.askAboutActiveFile",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.saveToPieces",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.explainSelection",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.commentSelection",
+					"when": "false"
+				},
+				{
+					"command": "pieces-vscode.addActiveFileToContext",
+					"when": "false"
+				}
+			]
+		},
+		"commands": [
+			{
+				"command": "pieces-vscode.askAboutWorkspace",
+				"title": "Pieces: Ask Copilot About Workspace"
+			},
+			{
+				"command": "pieces-vscode.disconnect",
+				"title": "Pieces: Disconnect from Pieces Cloud"
+			},
+			{
+				"command": "pieces-vscode.connect",
+				"title": "Pieces: Connect to Pieces Cloud"
+			},
+			{
+				"command": "pieces-vscode.logout",
+				"title": "Pieces: Signout of Pieces"
+			},
+			{
+				"command": "pieces-vscode.login",
+				"title": "Pieces: Sign into Pieces"
+			},
+			{
+				"command": "pieces-vscode.addActiveFileToContext",
+				"title": "Add Active File to Copilot Context"
+			},
+			{
+				"command": "pieces-vscode.addActiveFileToContextPalette",
+				"title": "Pieces: Add Active File to Copilot Context"
+			},
+			{
+				"command": "pieces-vscode.explainSelection",
+				"title": "Explain Selection with Copilot"
+			},
+			{
+				"command": "pieces-vscode.explainSelectionPalette",
+				"title": "Pieces: Explain Selection with Copilot"
+			},
+			{
+				"command": "pieces-vscode.commentSelection",
+				"title": "Comment Selection with Copilot"
+			},
+			{
+				"command": "pieces-vscode.commentSelectionPalette",
+				"title": "Pieces: Comment Selection with Copilot"
+			},
+			{
+				"command": "snippetTree.regenerateShareableLink",
+				"when": "viewItem == 'snippet-hasShare'",
+				"title": "Regenerate"
+			},
+			{
+				"command": "snippetTree.copyShareableLink",
+				"when": "viewItem == 'snippet-hasShare'",
+				"title": "Copy"
+			},
+			{
+				"command": "pieces-vscode.modifySelection",
+				"title": "Modify Selection with Copilot"
+			},
+			{
+				"command": "pieces-vscode.saveFileToPieces",
+				"title": "Pieces: Save File to Pieces"
+			},
+			{
+				"command": "snippetTree.clearFilters",
+				"title": "Pieces: Clear Filters",
+				"icon": {
+					"dark": "icon/clear_filters.svg",
+					"light": "icon/clear_filters.svg"
+				}
+			},
+			{
+				"command": "snippetTree.deleteLinks",
+				"title": "Delete Links"
+			},
+			{
+				"command": "snippetTree.deleteTags",
+				"title": "Delete Tags"
+			},
+			{
+				"command": "snippetTree.addAnnotations",
+				"title": "Add Annotation"
+			},
+			{
+				"command": "snippetTree.editAnnotations",
+				"title": "Edit Annotation"
+			},
+			{
+				"command": "snippetTree.deleteAnnotations",
+				"title": "Delete Annotations"
+			},
+			{
+				"command": "snippetTree.filter",
+				"title": "Pieces: Filter Snippets",
+				"icon": {
+					"light": "icon/filter.svg",
+					"dark": "icon/filter.svg"
+				}
+			},
+			{
+				"command": "snippetTree.refreshEntry",
+				"title": "Pieces: Refresh Snippets",
+				"icon": {
+					"light": "icon/refresh.svg",
+					"dark": "icon/refresh.svg"
+				}
+			},
+			{
+				"command": "snippetTree.askCopilot",
+				"title": "Ask Copilot"
+			},
+			{
+				"command": "snippetTree.settings",
+				"title": "Settings",
+				"icon": "$(debug-configure)"
+			},
+			{
+				"command": "snippetTree.openWebview",
+				"title": "Open webview"
+			},
+			{
+				"command": "pieces-vscode.saveToPieces",
+				"title": "Save Current Selection to Pieces"
+			},
+			{
+				"command": "pieces-vscode.saveToPiecesPalette",
+				"title": "Pieces: Save Current Selection to Pieces"
+			},
+			{
+				"command": "pieces-vscode.explainSnippet",
+				"title": "Explore"
+			},
+			{
+				"command": "pieces-vscode.relatedSnippets",
+				"title": "Find Related"
+			},
+			{
+				"command": "explainedSnippetsTree.delete",
+				"title": "Pieces: Delete Material Insight"
+			},
+			{
+				"command": "explainedSnippetsTree.saveExplainedSnippet",
+				"title": "Pieces: Save Explored Material"
+			},
+			{
+				"command": "explainedSnippetsTree.deleteAll",
+				"title": "Pieces: Clear all Explored Materials"
+			},
+			{
+				"command": "pieces-vscode.copy",
+				"title": "Copy"
+			},
+			{
+				"command": "pieces-vscode.paste",
+				"title": "Paste"
+			},
+			{
+				"command": "addSnippets",
+				"title": "Pieces: Import User Snippets to Pieces"
+			},
+			{
+				"command": "launchPiecesOS",
+				"title": "Pieces: Launch Pieces OS"
+			},
+			{
+				"command": "pieces-vscode.search",
+				"title": "Search Pieces"
+			},
+			{
+				"command": "pieces-vscode.launchOnboarding",
+				"title": "Pieces: Launch Onboarding"
+			},
+			{
+				"command": "snippetTree.insertSnippet",
+				"title": "Insert at Cursor"
+			},
+			{
+				"command": "snippetTree.renamePiece",
+				"title": "Rename"
+			},
+			{
+				"command": "snippetTree.deletePiece",
+				"title": "Delete"
+			},
+			{
+				"command": "snippetTree.reclassifyPiece",
+				"title": "Reclassify"
+			},
+			{
+				"command": "snippetTree.addTags",
+				"title": "Add Tags"
+			},
+			{
+				"command": "snippetTree.addLinks",
+				"title": "Add Links"
+			},
+			{
+				"command": "snippetTree.edit",
+				"title": "Edit"
+			},
+			{
+				"command": "pieces-vscode.toClipboard",
+				"title": "Copy"
+			},
+			{
+				"command": "snippetTree.revokeShareableLink",
+				"title": "Revoke"
+			},
+			{
+				"command": "snippetTree.generateShareableLink",
+				"title": "Share"
+			},
+			{
+				"command": "pieces-vscode.generateShareableLink",
+				"title": "Share"
+			},
+			{
+				"command": "pieces-vscode.askQGPT",
+				"title": "Ask Copilot About Selection"
+			},
+			{
+				"command": "pieces-vscode.openCopilot",
+				"title": "Pieces: Open Copilot"
+			},
+			{
+				"command": "pieces-vscode.askAboutFile",
+				"title": "Pieces: Ask Copilot"
+			},
+			{
+				"command": "pieces-vscode.addSnippetToContext",
+				"title": "Add to Copilot Context"
+			},
+			{
+				"command": "pieces-vscode.fixCode",
+				"title": "Pieces: Fix code"
+			},
+			{
+				"command": "pieces-vscode.addAnchorToContext",
+				"title": "Pieces: Add to Copilot Context"
+			},
+			{
+				"command": "pieces-vscode.askQGPTTerminal",
+				"title": "Pieces: Ask Copilot"
+			},
+			{
+				"command": "pieces-vscode.comment",
+				"title": "Pieces: Comment"
+			},
+			{
+				"command": "pieces-vscode.explain",
+				"title": "Pieces: Explain"
+			},
+			{
+				"command": "pieces-vscode.saveActiveFileToPieces",
+				"title": "Save Active File to Pieces"
+			},
+			{
+				"command": "pieces-vscode.askAboutActiveFile",
+				"title": "Ask Copilot About Active File"
+			},
+			{
+				"command": "pieces-vscode.modifySelectionPalette",
+				"title": "Pieces: Modify Selection with Copilot"
+			},
+			{
+				"command": "pieces-vscode.askQGPTPalette",
+				"title": "Pieces: Ask Copilot About Selection"
+			},
+			{
+				"command": "pieces-vscode.explainSnippetPalette",
+				"title": "Pieces: Explore Selection"
+			},
+			{
+				"command": "pieces-vscode.relatedSnippetsPalette",
+				"title": "Pieces: Find Related Materials to Selection"
+			},
+			{
+				"command": "pieces-vscode.searchPalette",
+				"title": "Pieces: Search Pieces"
+			},
+			{
+				"command": "pieces-vscode.saveActiveFileToPiecesPalette",
+				"title": "Pieces: Save Active File to Pieces"
+			},
+			{
+				"command": "pieces-vscode.askAboutActiveFilePalette",
+				"title": "Pieces: Ask Copilot About Active File"
+			}
+		],
+		"configuration": {
+			"title": "Pieces",
+			"properties": {
+				"pieces.useSameConversationForCodeLens": {
+					"type": "boolean",
+					"default": true,
+					"description": "Whether or not you want to use the same Copilot conversation for code lens actions in a specific file."
+				},
+				"pieces.toShowUpdateExtensionNotification": {
+					"type": "boolean",
+					"default": true,
+					"description": "Whether or not you want to be prompted with a notification on startup when your extension is out of date."
+				},
+				"pieces.enrichmentSettings": {
+					"type": "string",
+					"enum": [
+						"None (0)",
+						"Low (3)",
+						"Medium (6)",
+						"High (9)"
+					],
+					"description": "Configure the amount of auto-generated and auto-associated metadata when saving workflow assets to Pieces.",
+					"default": "High (9)"
+				},
+				"pieces.customUrl": {
+					"type": "string",
+					"pattern": "^(?!.*.pieces.cloud).*$",
+					"patternErrorMessage": "This should not be your custom Pieces Cloud domain, please refer to the documentation on when and how to use this setting.",
+					"markdownDescription": "URL to connect to a remote Pieces OS instance. Please read [documentation](https://docs.pieces.app/product-highlights-and-benefits/connecting-to-a-remote-pieces-os-instance) to ensure you need to use this."
+				},
+				"pieces.OS.launchOnStartup": {
+					"type": "string",
+					"default": "Yes",
+					"enum": [
+						"Yes",
+						"No"
+					],
+					"description": "If you launch VS Code and Pieces OS is not running, should it try to launch?"
+				},
+				"pieces.OS.autoLaunchOnInteraction": {
+					"type": "boolean",
+					"default": false,
+					"description": "If you interact with Pieces for VS Code, but Pieces OS is not running, should it try to launch?"
+				},
+				"pieces.telemetry": {
+					"type": "boolean",
+					"default": true,
+					"description": "Analytics to improve the VSCode extension and bug tracking."
+				},
+				"pieces.autocomplete": {
+					"type": "boolean",
+					"default": false,
+					"description": "Enable snippet autocomplete (suggest saved snippets to complete code)."
+				},
+				"pieces.relatedMaterials.autoSaveRelatedMaterialSelection": {
+					"type": "boolean",
+					"default": false,
+					"description": "When you select some code and use it to find related materials that you have saved in Pieces, the selected code snippet or resource will automatically be saved to Pieces in the background."
+				},
+				"pieces.sidePanelViews.savedMaterials": {
+					"type": "boolean",
+					"default": true,
+					"description": "Show Saved Materials."
+				},
+				"pieces.sidePanelViews.suggestedMaterials": {
+					"type": "boolean",
+					"default": true,
+					"description": "Show Suggested Materials."
+				},
+				"pieces.sidePanelViews.exploredMaterials": {
+					"type": "boolean",
+					"default": true,
+					"description": "Show Explored Materials."
+				},
+				"pieces.sidePanelViews.relatedMaterials": {
+					"type": "boolean",
+					"default": true,
+					"description": "Show Related Materials."
+				},
+				"pieces.snippetTree.viewAs": {
+					"type": "string",
+					"enum": [
+						"Flat List",
+						"Group Languages"
+					],
+					"default": "Group Languages",
+					"description": "Customize how your snippets are displayed in the saved materials view.",
+					"enumDescriptions": [
+						"View your snippets in one flat list.",
+						"View your snippets as expandable groups based on language."
+					]
+				},
+				"pieces.exploredSnippetInsights.documentWithPiecesInsights": {
+					"type": "boolean",
+					"default": true,
+					"description": "Insert description result from explore snippet insights as a comment above the snippet."
+				},
+				"pieces.exploredSnippetInsights.deleteAll": {
+					"type": "null",
+					"default": "",
+					"markdownDescription": "[Clear all Explored Materials](command:explainedSnippetsTree.deleteAll)"
+				},
+				"pieces.exploredSnippetInsights.exploreAndSave": {
+					"type": "boolean",
+					"default": false,
+					"description": "Automatically save explored snippets and material insights."
+				},
+				"pieces.shareFeedback": {
+					"type": "null",
+					"default": "",
+					"markdownDescription": "[Share Feedback](https://getpieces.typeform.com/to/mCjBSIjF?os=8c0a0a63-6fc6-43e3-a2c4-7690aefde52d&user=b52509fd-4b3b-41d3-925d-b1902d3ad2b7)"
+				},
+				"pieces.autocompleteKey": {
+					"type": "string",
+					"enum": [
+						"Tab only",
+						"Enter or Tab"
+					],
+					"enumDescriptions": [
+						"Accept Autocomplete suggestion on Enter or Tab",
+						"Accept Autocomplete suggestion on Tab only"
+					],
+					"default": "Tab only"
+				},
+				"pieces.closeSnippetEditorOnSave": {
+					"type": "boolean",
+					"description": "Automatically close the snippet editing tab on save",
+					"default": false
+				},
+				"pieces.cloudCapabilities": {
+					"type": "string",
+					"default": "Blended",
+					"enum": [
+						"Local",
+						"Blended"
+					],
+					"enumDescriptions": [
+						"Pieces will only use offline/on-device capabilities to enrich you snippets and generate material insights. Capabilities may be limited.",
+						"Pieces will use a blend of cloud and local capabilities to enrich you snippets and generate material insights."
+					]
+				},
+				"pieces.searchResultAction": {
+					"type": "string",
+					"default": "Open in Overview",
+					"enum": [
+						"Open in Overview",
+						"Insert snippet at cursor position",
+						"Open in Overview & Copy to Clipboard",
+						"Copy to clipboard only"
+					],
+					"enumDescriptions": [
+						"Opens saved snippet in overview.",
+						"Inserts the saved snippet at your current cursor position.",
+						"Opens saved snippet in overview & copies it to your clipboard.",
+						"Copies saved snippet directly to your clipboard."
+					]
+				},
+				"pieces.searchBy": {
+					"type": "string",
+					"default": "Name, Tags, and Snippet",
+					"enum": [
+						"Name, Tags, and Snippet",
+						"Name and Tags",
+						"Name and Snippet"
+					],
+					"enumDescriptions": [
+						"Matches characters in Name, Tags, and Snippet",
+						"Matches characters in Name and Tags",
+						"Matches characters in Name and Snippet"
+					]
+				},
+				"pieces.searchDisplay": {
+					"type": "string",
+					"default": "Name, Tags, and Code Snippet",
+					"enum": [
+						"Name, Tags, and Code Snippet",
+						"Name, Tags, and Description"
+					],
+					"enumDescriptions": [
+						"Displays name, tags and code snippet for search.",
+						"Displays name, tags and description for search."
+					]
+				},
+				"pieces.notifications": {
+					"type": "string",
+					"default": "All Notifications",
+					"enum": [
+						"All Notifications",
+						"Only Critical Notifications"
+					],
+					"enumDescriptions": [
+						"Show all notifications",
+						"Show only critical notifications"
+					]
+				},
+				"pieces.autoSave": {
+					"type": "boolean",
+					"default": true,
+					"description": "Enable Auto Save."
+				},
+				"pieces.automaticallyCopyLink": {
+					"type": "boolean",
+					"default": true,
+					"description": "Automatically copy generated link to clipboard"
+				},
+				"pieces.autoExpansion": {
+					"type": "boolean",
+					"default": true,
+					"description": "Automatically expand snippets based on the active file extension."
+				},
+				"pieces.addSnippets": {
+					"type": "null",
+					"default": "",
+					"markdownDescription": "[Import User Snippets to Pieces](command:addSnippets)"
+				},
+				"pieces.launchPiecesOS": {
+					"type": "null",
+					"default": "",
+					"markdownDescription": "[Launch Pieces OS](command:launchPiecesOS)"
+				},
+				"pieces.display": {
+					"type": "string",
+					"default": "Name",
+					"description": "Configure what is shown as the title of the snippets in the Saved Materials view.",
+					"enum": [
+						"Name",
+						"Description",
+						"Preview"
+					],
+					"enumDescriptions": [
+						"Shows snippets name",
+						"Shows snippets description",
+						"Shows snippets context"
+					]
+				},
+				"pieces.save.git.relatedPeople": {
+					"type": "boolean",
+					"default": true,
+					"description": "Add commit authors using git history when saving a snippet."
+				},
+				"pieces.save.git.relatedLinks": {
+					"type": "boolean",
+					"default": true,
+					"description": "Add commit links using git history when saving a snippet."
+				},
+				"pieces.save.git.description": {
+					"type": "boolean",
+					"default": true,
+					"description": "Add commit messages using git history to description when saving a snippet."
+				},
+				"pieces.code-lens": {
+					"type": "boolean",
+					"default": true,
+					"description": "Enable Pieces code-lens"
+				}
+			}
+		},
+		"keybindings": [
+			{
+				"command": "pieces-vscode.focusSavedMaterialsSearch",
+				"key": "ctrl+shift+s",
+				"mac": "cmd+shift+s"
+			},
+			{
+				"command": "pieces-vscode.askQGPT",
+				"key": "ctrl+shift+a",
+				"mac": "cmd+shift+a",
+				"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+			},
+			{
+				"command": "pieces-vscode.saveToPieces",
+				"key": "ctrl+shift+v",
+				"mac": "cmd+shift+v",
+				"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+			},
+			{
+				"command": "pieces-vscode.explainSnippet",
+				"key": "shift+alt+e",
+				"mac": "shift+alt+e",
+				"when": "editorTextFocus || editorHasSelection || editorHasMultipleSelections"
+			},
+			{
+				"command": "pieces-vscode.search",
+				"key": "ctrl+alt+p",
+				"mac": "cmd+alt+p"
+			},
+			{
+				"command": "pieces-vscode.copy",
+				"key": "ctrl+c",
+				"mac": "cmd+c",
+				"when": "editorTextFocus"
+			},
+			{
+				"command": "pieces-vscode.paste",
+				"key": "ctrl+v",
+				"mac": "cmd+v",
+				"when": "editorTextFocus"
+			},
+			{
+				"command": "pieces-vscode.generateShareableLink",
+				"key": "ctrl+shift+i",
+				"mac": "cmd+shift+i",
+				"when": "editorTextFocus"
+			}
+		],
+		"viewsContainers": {
+			"activitybar": [
+				{
+					"id": "pieces-copilot",
+					"title": "Pieces Copilot",
+					"icon": "icon/pieces_copilot.svg"
+				},
+				{
+					"id": "pieces-saved-materials",
+					"title": "Pieces Saved Materials",
+					"icon": "icon/saved_materials.svg"
+				},
+				{
+					"id": "pieces-explorer-activity-bar",
+					"title": "Pieces Explorer",
+					"icon": "icon/pieces.svg"
+				}
+			]
+		},
+		"views": {
+			"pieces-explorer-activity-bar": [
+				{
+					"id": "launchNewUi",
+					"name": "SAVED MATERIALS IS MIGRATING SOON",
+					"icon": "icon/pieces.svg",
+					"visibility": "visible"
+				},
+				{
+					"id": "snippetTree",
+					"name": "Saved Materials",
+					"icon": "icon/pieces_saved.svg",
+					"visibility": "visible",
+					"when": "snippetTree.visible"
+				},
+				{
+					"id": "suggestedSnippetsTree",
+					"name": "Suggested Materials",
+					"icon": "icon/pieces_suggested.svg",
+					"visibility": "collapsed",
+					"when": "suggestedSnippetsTree.visible"
+				},
+				{
+					"id": "explainedSnippetsTree",
+					"name": "Explored Materials",
+					"icon": "icon/pieces_explored.svg",
+					"visibility": "collapsed",
+					"when": "explainedSnippetsTree.visible"
+				},
+				{
+					"id": "relatedSnippetsTree",
+					"name": "Related Materials to Current Selection",
+					"icon": "icon/pieces_related.svg",
+					"visibility": "collapsed",
+					"when": "relatedSnippetsTree.visible"
+				},
+				{
+					"type": "webview",
+					"id": "connect",
+					"name": "Connect",
+					"icon": "icon/pieces_connect.svg",
+					"visibility": "visible"
+				},
+				{
+					"type": "webview",
+					"id": "about",
+					"name": "About",
+					"icon": "icon/pieces_about.svg",
+					"visibility": "collapsed"
+				}
+			],
+			"pieces-copilot": [
+				{
+					"type": "webview",
+					"id": "piecesCopilot",
+					"name": "Pieces Copilot"
+				}
+			],
+			"pieces-saved-materials": [
+				{
+					"type": "webview",
+					"id": "piecesSavedMaterials",
+					"name": "Pieces Saved Materials"
+				}
+			]
+		}
+	},
+	"scripts": {
+		"vscode:prepublish": "npm run compile",
+		"start": "code --extensionDevelopmentPath=`pwd` --disable-extensions && npm-run-all --parallel watch:*",
+		"startWin": "code --extensionDevelopmentPath=%cd% --disable-extensions && npm-run-all --parallel watch:*",
+		"build:css": "postcss ./src/ui/views/WebViews/copilot/webview/copilot.css -o ./dist/copilot.css --verbose && postcss ./src/ui/views/WebViews/savedMaterials/webview/savedMaterials.css -o ./dist/savedMaterials.css --verbose",
+		"watch:css": "postcss ./src/ui/views/WebViews/copilot/webview/copilot.css -o ./dist/copilot.css --watch --verbose && postcss ./src/ui/views/WebViews/savedMaterials/webview/savedMaterials.css -o ./dist/savedMaterials.css --watch --verbose",
+		"build:esbuild": "tsc -noEmit -skipLibCheck && node esbuild.config.js production",
+		"watch:esbuild": "node esbuild.config.js",
+		"watch:tsc": "tsc -noEmit -skipLibCheck --watch",
+		"watch": "npm-run-all --parallel watch:*",
+		"compile": "npm-run-all --parallel build:*",
+		"startClean": "rm -r ../temp-vscode-usr; mkdir ../temp-vscode-usr; code --extensionDevelopmentPath=`pwd` --disable-extensions --user-data-dir ../temp-vscode-usr && npm-run-all --parallel watch:*",
+		"startCleanVS": "rm -r ../temp-vscode-usr; mkdir ../temp-vscode-usr; code --user-data-dir ../temp-vscode-usr",
+		"build-tests": "tsc -p tsconfig.test.json",
+		"test": "npm run build-tests && extest get-vscode && extest get-chromedriver && extest install-vsix -f `ls pieces-vscode-*.vsix | sort -V | tail -n 1` -e `pwd`/test_extensions_dir && extest run-tests ./src/test/out/*-test.js -e `pwd`/test_extensions_dir -m `pwd`/.mocharc.js"
+	},
+	"license": "MIT",
+	"devDependencies": {
+		"@types/chai": "^4.3.14",
+		"@types/mocha": "^8.2.2",
+		"@types/node": "14.x",
+		"@types/node-fetch": "^2.6.4",
+		"@types/throttle-debounce": "^5.0.0",
+		"@types/utf8": "^3.0.1",
+		"@types/uuid": "^9.0.2",
+		"@types/vscode": "^1.61.1",
+		"@types/vscode-webview": "^1.57.4",
+		"@typescript-eslint/eslint-plugin": "^5.11.0",
+		"@typescript-eslint/parser": "^5.11.0",
+		"chai": "^4.4.1",
+		"esbuild": "^0.17.3",
+		"esbuild-plugin-copy": "^2.1.1",
+		"eslint": "^8.8.0",
+		"eslint-plugin-import": "^2.25.4",
+		"mocha": "10.1.0",
+		"npm-run-all": "^4.1.5",
+		"postcss-cli": "^10.1.0",
+		"postcss-import": "^15.1.0",
+		"postcss-loader": "^7.3.3",
+		"postcss-preset-env": "^9.1.2",
+		"postcss-url": "^10.1.3",
+		"prettier": "^3.2.5",
+		"spawn-sync": "^2.0.0",
+		"style-loader": "^3.3.3",
+		"tailwindcss": "^3.3.3",
+		"typescript": "^5.1.6",
+		"url-loader": "^4.1.1",
+		"vscode-extension-tester": "^7.3.0",
+		"vscode-test": "^1.5.2"
+	},
+	"dependencies": {
+		"@justinribeiro/code-block": "^1.0.0",
+		"@segment/analytics-node": "^2.0.0",
+		"@sentry/browser": "^7.92.0",
+		"@sentry/node": "^7.1.1",
+		"@sentry/tracing": "^7.1.1",
+		"@types/selenium-webdriver": "^4.1.22",
+		"buffer": "^6.0.3",
+		"core_openapi": "../generated_runtime/sdk/http/typescript/core",
+		"cross-fetch": "^3.1.4",
+		"git-blame": "^1.4.0",
+		"git-commit-info": "^2.0.1",
+		"is-git-repository": "^2.0.0",
+		"last-commit-log": "^3.2.0",
+		"node-netstat": "^1.9.0",
+		"open": "^8.4.2",
+		"p-retry": "^6.1.0",
+		"semver": "^7.3.8",
+		"strip-json-comments": "^4.0.0",
+		"throttle-debounce": "^5.0.0",
+		"utf8": "^3.0.0",
+		"uuid": "^9.0.0",
+		"ws": "^8.14.2"
+	},
+	"__metadata": {
+		"id": "0c0d1bed-a084-4948-bbca-be49b0315f64",
+		"publisherId": "aa2259ce-9883-4232-95cb-8802800d30d1",
+		"publisherDisplayName": "Mesh Intelligent Technologies - Inc.",
+		"targetPlatform": "undefined",
+		"isApplicationScoped": false,
+		"isPreReleaseVersion": false,
+		"hasPreReleaseVersion": false,
+		"installedTimestamp": 1736855798682,
+		"pinned": false,
+		"preRelease": false,
+		"source": "gallery",
+		"size": 4120278
+	}
+}

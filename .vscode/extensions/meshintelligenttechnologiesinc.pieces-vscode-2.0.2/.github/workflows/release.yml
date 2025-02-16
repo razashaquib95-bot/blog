@@ -1,0 +1,21 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '*'
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      project_id: integration-server-326115
+      push: true
+      deploy: true
+      beta: false
+      bucket_name: app-releases-production
+    secrets:
+      credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+      ssh_private_key: ${{ secrets.PIECES_BITBUCKET_SSH }}
+      vsce_pat: ${{ secrets.VSCE_PAT }}
+      ovsx_pat: ${{ secrets.OVSX_PAT }}

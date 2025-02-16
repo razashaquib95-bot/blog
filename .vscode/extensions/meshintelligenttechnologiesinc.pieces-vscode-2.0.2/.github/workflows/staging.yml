@@ -1,0 +1,19 @@
+name: Staging
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      project_id: integration-server-326115
+      push: true
+      deploy: false
+      beta: false
+      bucket_name: app-releases-staging
+    secrets:
+      credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+      ssh_private_key: ${{ secrets.PIECES_BITBUCKET_SSH }}
